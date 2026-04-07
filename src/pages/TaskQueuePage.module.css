@@ -1,0 +1,164 @@
+.page {
+  display: grid;
+  gap: 20px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.queue {
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: var(--shadow-soft);
+  display: grid;
+  gap: 20px;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.header h2 {
+  margin: 0;
+}
+
+.header p:last-child {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.group {
+  display: grid;
+  gap: 14px;
+}
+
+.groupHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+}
+
+.groupHeader h3 {
+  margin: 0;
+}
+
+.groupHeader span {
+  min-width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-panel-alt);
+  border: 1px solid var(--color-border);
+  font-weight: 700;
+}
+
+.taskCard,
+.emptyGroup {
+  background: var(--color-panel-alt);
+  border: 1px solid rgba(165, 177, 188, 0.35);
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.taskTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.patientLink {
+  color: var(--color-accent-strong);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.meta,
+.rationale,
+.recommended,
+.emptyGroup {
+  color: var(--color-text-secondary);
+}
+
+.meta,
+.label,
+.rationale,
+.recommended {
+  margin: 6px 0 0;
+}
+
+.label {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.actions button {
+  border: 1px solid rgba(92, 137, 163, 0.35);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(238, 245, 248, 0.9));
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  border-radius: 14px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.secondaryButton {
+  background: transparent !important;
+}
+
+@media (max-width: 1080px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .header {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .taskTop,
+  .actions {
+    flex-direction: column;
+  }
+
+  .badges {
+    justify-content: flex-start;
+  }
+}

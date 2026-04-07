@@ -1,0 +1,62 @@
+.card {
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: var(--shadow-soft);
+  display: grid;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.header h3 {
+  margin: 0;
+}
+
+.header strong {
+  font-size: 1.8rem;
+}
+
+.gauge {
+  height: 240px;
+  width: 120px;
+  margin: 0 auto;
+  border-radius: 28px 28px 18px 18px;
+  border: 2px solid rgba(92, 137, 163, 0.35);
+  background: linear-gradient(180deg, rgba(216, 229, 238, 0.55), rgba(255, 255, 255, 0.92));
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+}
+
+.fill {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(104, 164, 196, 0.92), rgba(49, 120, 157, 0.88));
+  transition: height 220ms ease;
+}
+
+.caution .fill {
+  background: linear-gradient(180deg, rgba(214, 173, 88, 0.92), rgba(172, 125, 34, 0.88));
+}
+
+.caption {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+  text-align: center;
+}

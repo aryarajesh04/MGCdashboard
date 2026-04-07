@@ -1,0 +1,124 @@
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  background:
+    radial-gradient(circle at top left, rgba(144, 182, 201, 0.12), transparent 26%),
+    linear-gradient(180deg, #f4f7fa 0%, #edf2f6 100%);
+}
+
+.sidebar {
+  border-right: 1px solid var(--color-border);
+  background: linear-gradient(180deg, #f8fafc 0%, #eef3f6 100%);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.brand h1 {
+  margin: 4px 0 8px;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.eyebrow,
+.bannerEyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.74rem;
+}
+
+.subcopy,
+.bannerText {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.nav {
+  display: grid;
+  gap: 10px;
+}
+
+.navLink,
+.activeLink {
+  text-decoration: none;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-weight: 600;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.activeLink {
+  background: rgba(92, 137, 163, 0.14);
+  border-color: rgba(92, 137, 163, 0.45);
+  color: var(--color-accent-strong);
+}
+
+.snapshot {
+  display: grid;
+  gap: 12px;
+}
+
+.snapshot div {
+  background: var(--color-panel);
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.snapshot span {
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+}
+
+.snapshot strong {
+  font-size: 1rem;
+  color: var(--color-text);
+}
+
+.main {
+  padding: 24px 28px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 246, 250, 0.92));
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-soft);
+}
+
+.banner h2 {
+  margin: 4px 0 0;
+  font-size: 1.3rem;
+}
+
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .banner {
+    grid-template-columns: 1fr;
+  }
+}

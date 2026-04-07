@@ -1,0 +1,14 @@
+:root {
+  --color-bg: #edf2f6;
+  --color-panel: rgba(255, 255, 255, 0.94);
+  --color-panel-alt: #f6f9fb;
+  --color-border: rgba(164, 176, 188, 0.45);
+  --color-text: #1d2a35;
+  --color-text-secondary: #586673;
+  --color-text-muted: #72808c;
+  --color-accent: #6b9bb4;
+  --color-accent-strong: #305d74;
+  --shadow-soft: 0 18px 40px rgba(68, 90, 110, 0.08);
+  --font-sans:
+    "Segoe UI", "Aptos", "Helvetica Neue", "Nimbus Sans", sans-serif;
+}
