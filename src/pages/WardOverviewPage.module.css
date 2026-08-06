@@ -1,15 +1,22 @@
 .page {
   display: grid;
-  gap: 20px;
+  gap: 12px;
 }
 
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 
-@media (max-width: 1080px) {
+.note {
+  margin: 0;
+  color: #6a7884;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 1100px) {
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

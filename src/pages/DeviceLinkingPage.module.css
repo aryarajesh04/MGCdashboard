@@ -1,0 +1,161 @@
+.page {
+  display: grid;
+  gap: 14px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.confirm {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  background: #fcf8f5;
+  border: 1px solid #e8dcd3;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.confirm strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.confirm p {
+  margin: 0;
+  color: #5d6b76;
+  font-size: 0.84rem;
+}
+
+.confirmActions,
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.confirm button,
+.actions button,
+.secondary {
+  border-radius: 6px;
+  border: 1px solid #2f5f73;
+  background: #2f5f73;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.secondary {
+  background: #fff;
+  color: #2f5f73;
+  border-color: #c5d4dd;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e0e6eb;
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.header h2 {
+  margin: 2px 0 0;
+  font-size: 1.15rem;
+}
+
+.header p {
+  margin: 0;
+  color: #6a7884;
+  font-size: 0.82rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #6a7884;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 9px 10px;
+  border-top: 1px solid #e8edf1;
+  vertical-align: middle;
+}
+
+.table th {
+  border-top: none;
+  color: #5d6b76;
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.stack {
+  display: grid;
+  gap: 1px;
+}
+
+.muted {
+  color: #7a8792;
+  font-size: 0.72rem;
+}
+
+.link {
+  color: #1f4f63;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.actions select {
+  border: 1px solid #c5d4dd;
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: #fff;
+  color: #2b3a45;
+  max-width: 180px;
+}
+
+@media (max-width: 900px) {
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .confirm {
+    flex-direction: column;
+    align-items: start;
+  }
+}

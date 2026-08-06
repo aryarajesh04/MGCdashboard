@@ -2,103 +2,115 @@ import { useMemo, useState } from 'react';
 import { PatientOverviewTable } from '../components/tables/PatientOverviewTable';
 import { MetricCard } from '../components/cards/MetricCard';
 import { useDashboardData } from '../hooks/useDashboardData';
-import { formatMl, formatPercent } from '../utils/formatters';
+import { formatMl } from '../utils/formatters';
 import styles from './WardOverviewPage.module.css';
 
 type SortKey =
   | 'room'
   | 'name'
-  | 'cup'
   | 'consumed'
+  | 'target'
   | 'progress'
-  | 'lastDrink'
-  | 'refill'
-  | 'concern';
+  | 'lastIntake'
+  | 'cup'
+  | 'monitoring'
+  | 'device';
 
 const sortLabels: Record<SortKey, string> = {
   room: 'room number',
   name: 'patient name',
+  consumed: 'highest intake',
+  target: 'target / limit',
+  progress: 'lowest progress',
+  lastIntake: 'longest time since intake',
   cup: 'lowest cup remaining',
-  consumed: 'highest intake volume',
-  progress: 'highest progress to expected intake',
-  lastDrink: 'longest interval since last drink',
-  refill: 'highest refill priority',
-  concern: 'highest hydration concern',
+  monitoring: 'monitoring status',
+  device: 'device status',
+};
+
+const monitoringRank: Record<string, number> = {
+  'device-issue': 4,
+  attention: 3,
+  'approaching-limit': 2,
+  'low-intake': 1,
+  'on-track': 0,
+};
+
+const deviceRank: Record<string, number> = {
+  offline: 4,
+  unassigned: 4,
+  'low-battery': 3,
+  'weak-signal': 2,
+  connected: 0,
 };
 
 export function WardOverviewPage() {
-  const { derivedPatients } = useDashboardData();
-  const [sortKey, setSortKey] = useState<SortKey>('refill');
+  const { derivedPatients, metrics } = useDashboardData();
+  const [sortKey, setSortKey] = useState<SortKey>('monitoring');
 
   const sortedPatients = useMemo(() => {
     const copy = [...derivedPatients];
-
     copy.sort((left, right) => {
       switch (sortKey) {
         case 'room':
           return left.patient.roomNumber.localeCompare(right.patient.roomNumber);
         case 'name':
           return left.patient.name.localeCompare(right.patient.name);
-        case 'cup':
-          return left.currentCupMl - right.currentCupMl;
         case 'consumed':
           return right.consumedTodayMl - left.consumedTodayMl;
+        case 'target':
+          return right.dailyTargetOrLimitMl - left.dailyTargetOrLimitMl;
         case 'progress':
-          return right.intakeProgressPercent - left.intakeProgressPercent;
-        case 'lastDrink':
+          return left.progressPercent - right.progressPercent;
+        case 'lastIntake':
           return (
-            (right.timeSinceLastDrinkMinutes ?? -1) -
-            (left.timeSinceLastDrinkMinutes ?? -1)
+            (right.timeSinceLastIntakeMinutes ?? -1) -
+            (left.timeSinceLastIntakeMinutes ?? -1)
           );
-        case 'concern':
-          return right.hydrationConcern.score - left.hydrationConcern.score;
-        case 'refill':
+        case 'cup':
+          return left.currentCupMl - right.currentCupMl;
+        case 'device':
+          return deviceRank[right.deviceStatus] - deviceRank[left.deviceStatus];
+        case 'monitoring':
         default:
-          return right.refillPriority.score - left.refillPriority.score;
+          return (
+            monitoringRank[right.monitoringStatus] -
+            monitoringRank[left.monitoringStatus]
+          );
       }
     });
-
     return copy;
   }, [derivedPatients, sortKey]);
-
-  const totalConsumed = derivedPatients.reduce(
-    (total, patient) => total + patient.consumedTodayMl,
-    0,
-  );
-  const urgentRefills = derivedPatients.filter(
-    (patient) => patient.refillPriority.score >= 50 && !patient.monitoringOnly,
-  ).length;
-  const concernPatients = derivedPatients.filter(
-    (patient) => patient.hydrationConcern.score >= 50 && !patient.monitoringOnly,
-  ).length;
-  const averageProgress =
-    derivedPatients.reduce((sum, patient) => sum + patient.intakeProgressPercent, 0) /
-    Math.max(derivedPatients.length, 1);
 
   return (
     <div className={styles.page}>
       <section className={styles.metrics}>
         <MetricCard
-          label="Total intake captured"
-          value={formatMl(totalConsumed)}
-          supportingText="Cumulative drink volume across monitored patients for the current mock shift."
+          label="Total intake captured today"
+          value={formatMl(metrics.totalIntakeMl)}
+          supportingText="Sum of estimated intake events across the ward."
         />
         <MetricCard
-          label="Refill now patients"
-          value={String(urgentRefills)}
-          supportingText="Patients with low cup volume or refill timing that merits immediate attention."
+          label="Patients requiring attention"
+          value={String(metrics.attentionCount)}
+          supportingText="Low intake, fluid-limit risk, uncertain events, or device issues."
         />
         <MetricCard
-          label="Needs review"
-          value={String(concernPatients)}
-          supportingText="Patients whose hydration concern score suggests nurse review or support."
+          label="Uncertain events awaiting review"
+          value={String(metrics.uncertainCount)}
+          supportingText="Small, unstable, or inconsistent weight changes."
         />
         <MetricCard
-          label="Average progress"
-          value={formatPercent(averageProgress)}
-          supportingText="Progress compared against expected intake by the current time of day."
+          label="Devices offline or low battery"
+          value={String(metrics.deviceIssueCount)}
+          supportingText="BLE offline or battery at or below 20%."
         />
       </section>
+
+      <p className={styles.note}>
+        Decision support only. Does not diagnose dehydration or replace output
+        measurement, daily weight, labs, or clinical assessment.
+      </p>
 
       <PatientOverviewTable
         patients={sortedPatients}

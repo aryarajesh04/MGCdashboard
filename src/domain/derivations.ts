@@ -1,147 +1,278 @@
 import { MAX_CUP_ML } from '../data/sensor-events';
 import {
-  calculateHydrationConcern,
-  calculateRefillPriority,
-  getConsumedTodayMl,
-  getCurrentCupMl,
-  getExpectedIntakeByNowMl,
-  getPatientEvents,
-  getTimeSinceLastDrinkMinutes,
-  getTimeline,
-  withManualRefillEvent,
-} from './scoring';
+  getDayWindow,
+  getHoursIntoClinicalDay,
+  minutesBetween,
+  clamp,
+} from '../utils/time';
+import { classifyDeviceSamples, getEffectiveEventType } from './events';
 import type {
-  AlertStatus,
+  ClassifiedEvent,
   DerivedPatientStatus,
+  DeviceStatus,
+  HydraSenseDevice,
+  IntakeTimelinePoint,
+  MonitoringStatus,
   NurseActionState,
   PatientProfile,
   RecommendedAction,
-  SensorCupEvent,
+  WeightSample,
 } from './types';
-import { buildExplanationLines, buildRiskFactors } from './explanations';
-import { clamp } from '../utils/time';
 
-function getRecommendedAction(
-  patient: PatientProfile,
-  currentCupPercent: number,
-  refillScore: number,
-  concernScore: number,
-): RecommendedAction {
-  if (patient.npoFlag) {
-    return 'Monitor per NPO plan';
-  }
+const LOW_BATTERY_THRESHOLD = 20;
+const LOW_INTAKE_PROGRESS = 50;
+const APPROACHING_LIMIT_PROGRESS = 85;
+const CLINICAL_DAY_HOURS = 12;
 
-  if (patient.fluidRestrictionFlag && concernScore >= 45) {
-    return 'Review restricted fluid plan';
-  }
-
-  if (refillScore >= 70 || currentCupPercent <= 10) {
-    return 'Refill now';
-  }
-
-  if (refillScore >= 45) {
-    return 'Refill cup soon';
-  }
-
-  if (concernScore >= 55) {
-    return 'Review hydration support needs';
-  }
-
-  if (concernScore >= 30) {
-    return 'Encourage oral fluids';
-  }
-
-  return 'Continue routine monitoring';
+function getPatientAction(state: NurseActionState, patientId: string) {
+  return (
+    state.patients[patientId] ?? {
+      patientId,
+      acknowledged: false,
+      completedTaskIds: [],
+      eventCorrections: {},
+    }
+  );
 }
 
-function getAlertStatus(
-  patient: PatientProfile,
-  refillScore: number,
-  concernScore: number,
-  acknowledged: boolean,
-  suppressed: boolean,
-): AlertStatus {
-  if (patient.npoFlag) {
-    return 'monitoring-only';
+export function getDeviceStatus(device: HydraSenseDevice | null): DeviceStatus {
+  if (!device) {
+    return 'unassigned';
+  }
+  if (device.bleStatus === 'offline') {
+    return 'offline';
+  }
+  if ((device.batteryPercent ?? 100) <= LOW_BATTERY_THRESHOLD) {
+    return 'low-battery';
+  }
+  if (device.bleStatus === 'weak') {
+    return 'weak-signal';
+  }
+  if (!device.assignedPatientId) {
+    return 'unassigned';
+  }
+  return 'connected';
+}
+
+function buildTimeline(events: ClassifiedEvent[]): IntakeTimelinePoint[] {
+  let cumulative = 0;
+  const points: IntakeTimelinePoint[] = [];
+
+  for (const event of events) {
+    const effective = getEffectiveEventType(event);
+    if (effective === 'estimated-intake') {
+      cumulative += Math.abs(event.deltaMl);
+    }
+
+    points.push({
+      timestamp: event.timestamp,
+      liquidMl: event.currentMl,
+      cumulativeIntakeMl: cumulative,
+      eventType:
+        event.staffCorrection && effective !== 'excluded'
+          ? 'corrected'
+          : event.classification,
+    });
   }
 
-  if (suppressed) {
-    return 'suppressed';
+  return points;
+}
+
+function expectedProgressPercent(now: string, targetMl: number, consumedMl: number): number {
+  const hours = getHoursIntoClinicalDay(now);
+  const expectedByNow = targetMl * clamp(hours / CLINICAL_DAY_HOURS, 0, 1);
+  if (expectedByNow <= 0) {
+    return 100;
+  }
+  return clamp((consumedMl / expectedByNow) * 100, 0, 200);
+}
+
+function absoluteProgressPercent(consumedMl: number, targetMl: number): number {
+  if (targetMl <= 0) {
+    return 0;
+  }
+  return clamp((consumedMl / targetMl) * 100, 0, 200);
+}
+
+function getMonitoringStatus(params: {
+  deviceStatus: DeviceStatus;
+  monitoringType: PatientProfile['monitoringType'];
+  progressPercent: number;
+  absoluteProgress: number;
+  openUncertainCount: number;
+  acknowledged: boolean;
+}): MonitoringStatus {
+  const {
+    deviceStatus,
+    monitoringType,
+    progressPercent,
+    absoluteProgress,
+    openUncertainCount,
+    acknowledged,
+  } = params;
+
+  if (deviceStatus === 'offline' || deviceStatus === 'unassigned') {
+    return 'device-issue';
   }
 
-  if (acknowledged) {
-    return 'acknowledged';
-  }
-
-  if (refillScore >= 50 || concernScore >= 50) {
+  if (openUncertainCount > 0 && !acknowledged) {
     return 'attention';
   }
 
-  if (refillScore >= 25 || concernScore >= 25) {
-    return 'watch';
+  if (monitoringType === 'fluid-restriction' && absoluteProgress >= APPROACHING_LIMIT_PROGRESS) {
+    return 'approaching-limit';
   }
 
-  return 'routine';
+  if (monitoringType === 'standard-target' && progressPercent < LOW_INTAKE_PROGRESS) {
+    return 'low-intake';
+  }
+
+  if (deviceStatus === 'low-battery') {
+    return 'device-issue';
+  }
+
+  return 'on-track';
+}
+
+function getRecommendedAction(params: {
+  deviceStatus: DeviceStatus;
+  monitoringStatus: MonitoringStatus;
+  openUncertainCount: number;
+  progressPercent: number;
+}): RecommendedAction {
+  const { deviceStatus, monitoringStatus, openUncertainCount, progressPercent } = params;
+
+  if (deviceStatus === 'offline' || deviceStatus === 'unassigned') {
+    return 'Check device connection';
+  }
+  if (deviceStatus === 'low-battery') {
+    return 'Charge device';
+  }
+  if (openUncertainCount > 0) {
+    return 'Review uncertain event';
+  }
+  if (monitoringStatus === 'approaching-limit') {
+    return 'Review fluid-limit risk';
+  }
+  if (monitoringStatus === 'low-intake') {
+    return progressPercent < 40 ? 'Review low intake' : 'Encourage oral fluids';
+  }
+  if (monitoringStatus === 'device-issue') {
+    return 'Check device connection';
+  }
+  return 'Continue routine monitoring';
 }
 
 export function derivePatientStatus(
   patient: PatientProfile,
-  allEvents: SensorCupEvent[],
+  devices: HydraSenseDevice[],
+  samples: WeightSample[],
   now: string,
   nurseState: NurseActionState,
 ): DerivedPatientStatus {
-  const patientEvents = getPatientEvents(patient.sensorCupId, allEvents);
-  const patientAction = nurseState.patients[patient.patientId];
-  const displayEvents = withManualRefillEvent(
-    patientEvents,
-    patient.sensorCupId,
-    patientAction,
+  const action = getPatientAction(nurseState, patient.patientId);
+  const device =
+    devices.find((item) => item.assignedPatientId === patient.patientId) ?? null;
+  const deviceStatus = getDeviceStatus(device);
+
+  const rawEvents = device
+    ? classifyDeviceSamples(
+        samples,
+        device.deviceId,
+        patient.patientId,
+        action.eventCorrections,
+      )
+    : [];
+
+  const { start } = getDayWindow(now);
+  const todayEvents = rawEvents.filter(
+    (event) => new Date(event.timestamp).getTime() >= start.getTime(),
   );
-  const refillPriority = calculateRefillPriority(patient, patientEvents, now, patientAction);
-  const hydrationConcern = calculateHydrationConcern(patient, patientEvents, now);
-  const { currentCupMl, lastRefillTime } = getCurrentCupMl(patientEvents, patientAction);
+
+  const intakeEvents = todayEvents.filter(
+    (event) => getEffectiveEventType(event) === 'estimated-intake',
+  );
+  const refillEvents = todayEvents.filter(
+    (event) => getEffectiveEventType(event) === 'refill-replacement',
+  );
+  const uncertainEvents = todayEvents.filter(
+    (event) =>
+      getEffectiveEventType(event) === 'uncertain' &&
+      !event.staffCorrection,
+  );
+
+  const consumedTodayMl = intakeEvents.reduce(
+    (sum, event) => sum + Math.abs(event.deltaMl),
+    0,
+  );
+
+  const lastSample = device
+    ? samples
+        .filter((sample) => sample.deviceId === device.deviceId)
+        .sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0]
+    : undefined;
+
+  const currentCupMl = lastSample?.liquidMl ?? 0;
   const currentCupPercent = clamp((currentCupMl / MAX_CUP_ML) * 100, 0, 100);
-  const consumedTodayMl = getConsumedTodayMl(patientEvents);
-  const expectedIntakeByNowMl = getExpectedIntakeByNowMl(patient, now);
-  const intakeProgressPercent = expectedIntakeByNowMl
-    ? clamp((consumedTodayMl / expectedIntakeByNowMl) * 100, 0, 160)
-    : 0;
-  const timeSinceLastDrinkMinutes = getTimeSinceLastDrinkMinutes(patientEvents, now);
-  const suppressed =
-    patientAction?.suppressedUntil !== undefined &&
-    new Date(patientAction.suppressedUntil).getTime() > new Date(now).getTime();
-  const recommendedAction = getRecommendedAction(
-    patient,
-    currentCupPercent,
-    refillPriority.score,
-    hydrationConcern.score,
+
+  const lastIntake = intakeEvents[intakeEvents.length - 1] ?? null;
+  const lastRefill = refillEvents[refillEvents.length - 1] ?? null;
+
+  const absoluteProgress = absoluteProgressPercent(
+    consumedTodayMl,
+    patient.dailyTargetOrLimitMl,
   );
-  const alertStatus = getAlertStatus(
-    patient,
-    refillPriority.score,
-    hydrationConcern.score,
-    patientAction?.acknowledged ?? false,
-    suppressed,
-  );
+  const progressPercent =
+    patient.monitoringType === 'fluid-restriction'
+      ? absoluteProgress
+      : expectedProgressPercent(now, patient.dailyTargetOrLimitMl, consumedTodayMl);
+
+  const monitoringStatus = getMonitoringStatus({
+    deviceStatus,
+    monitoringType: patient.monitoringType,
+    progressPercent,
+    absoluteProgress,
+    openUncertainCount: uncertainEvents.length,
+    acknowledged: action.acknowledged,
+  });
+
+  const recommendedAction = getRecommendedAction({
+    deviceStatus,
+    monitoringStatus,
+    openUncertainCount: uncertainEvents.length,
+    progressPercent,
+  });
+
+  const requiresAttention =
+    deviceStatus === 'offline' ||
+    deviceStatus === 'unassigned' ||
+    deviceStatus === 'low-battery' ||
+    monitoringStatus === 'approaching-limit' ||
+    monitoringStatus === 'attention' ||
+    (monitoringStatus === 'low-intake' && progressPercent < 40);
 
   return {
     patient,
+    device,
+    deviceStatus,
+    monitoringStatus,
+    recommendedAction,
     currentCupMl,
     currentCupPercent,
     consumedTodayMl,
-    expectedIntakeByNowMl,
-    intakeProgressPercent,
-    timeSinceLastDrinkMinutes,
-    lastRefillTime,
-    refillPriority,
-    hydrationConcern,
-    recommendedAction,
-    alertStatus,
-    nurseAcknowledged: patientAction?.acknowledged ?? false,
-    fluidCaution: patient.fluidRestrictionFlag,
-    monitoringOnly: patient.npoFlag,
-    riskFactors: buildRiskFactors(patient),
-    explanation: buildExplanationLines(refillPriority, hydrationConcern),
-    timeline: getTimeline(displayEvents),
+    dailyTargetOrLimitMl: patient.dailyTargetOrLimitMl,
+    progressPercent,
+    timeSinceLastIntakeMinutes: lastIntake
+      ? minutesBetween(lastIntake.timestamp, now)
+      : null,
+    lastIntakeTime: lastIntake?.timestamp ?? null,
+    lastRefillTime: lastRefill?.timestamp ?? null,
+    events: todayEvents,
+    intakeEvents,
+    refillEvents,
+    uncertainEvents,
+    openUncertainCount: uncertainEvents.length,
+    timeline: buildTimeline(todayEvents),
+    requiresAttention,
   };
 }

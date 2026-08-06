@@ -1,39 +1,49 @@
 export type Sex = 'female' | 'male' | 'other';
 
-export type MobilityStatus =
-  | 'independent'
-  | 'supervised'
-  | 'limited'
-  | 'bedbound';
+export type MonitoringType = 'standard-target' | 'fluid-restriction';
 
-export type AssistanceLevel =
-  | 'independent'
-  | 'prompting'
-  | 'partial-assist'
-  | 'full-assist';
+export type BleStatus = 'connected' | 'weak' | 'offline' | 'discoverable';
 
-export type SensorEventType = 'drink' | 'refill' | 'moved' | 'unknown';
+export type DeviceStatus =
+  | 'connected'
+  | 'weak-signal'
+  | 'offline'
+  | 'low-battery'
+  | 'unassigned';
 
-export type PriorityLevel = 'low' | 'moderate' | 'high' | 'urgent';
-
-export type ConcernLevel = 'low' | 'watch' | 'high' | 'needs-review';
-
-export type AlertStatus =
-  | 'routine'
-  | 'watch'
+export type MonitoringStatus =
+  | 'on-track'
+  | 'low-intake'
+  | 'approaching-limit'
   | 'attention'
-  | 'acknowledged'
-  | 'suppressed'
-  | 'monitoring-only';
+  | 'device-issue';
+
+export type EventClassification =
+  | 'estimated-intake'
+  | 'refill-replacement'
+  | 'uncertain';
+
+export type StaffCorrection =
+  | 'confirm-intake'
+  | 'mark-refill'
+  | 'mark-spill'
+  | 'ignore';
 
 export type RecommendedAction =
-  | 'Continue routine monitoring'
-  | 'Refill cup soon'
-  | 'Refill now'
   | 'Encourage oral fluids'
-  | 'Review hydration support needs'
-  | 'Monitor per NPO plan'
-  | 'Review restricted fluid plan';
+  | 'Review low intake'
+  | 'Review fluid-limit risk'
+  | 'Review uncertain event'
+  | 'Check device connection'
+  | 'Charge device'
+  | 'Continue routine monitoring';
+
+export type TaskGroup =
+  | 'Low intake'
+  | 'Approaching fluid limit'
+  | 'Review uncertain event'
+  | 'Device issue'
+  | 'Low battery';
 
 export interface PatientProfile {
   patientId: string;
@@ -41,88 +51,84 @@ export interface PatientProfile {
   age: number;
   sex: Sex;
   roomNumber: string;
-  bodyWeightKg: number;
-  mobilityStatus: MobilityStatus;
-  assistanceNeeded: AssistanceLevel;
-  fluidGoalMlPerDay: number;
-  fluidRestrictionFlag: boolean;
-  npoFlag: boolean;
-  medicationsRiskFlags: string[];
-  deliriumVulnerabilityFlags: string[];
-  sensorCupId: string;
+  monitoringType: MonitoringType;
+  dailyTargetOrLimitMl: number;
 }
 
-export interface SensorCupEvent {
-  sensorCupId: string;
-  timestamp: string;
-  cupWeight: number;
-  estimatedLiquidMl: number;
-  inferredEventType: SensorEventType;
-  confidenceScore: number;
-}
-
-export interface ScoreComponent {
+export interface HydraSenseDevice {
+  deviceId: string;
   label: string;
-  points: number;
-  detail: string;
+  bleSignalDbm: number | null;
+  batteryPercent: number | null;
+  bleStatus: BleStatus;
+  assignedPatientId: string | null;
 }
 
-export interface RefillPriorityScoreBreakdown {
-  score: number;
-  level: PriorityLevel;
-  components: ScoreComponent[];
-  reasons: string[];
+/** Raw cup liquid level sample used for classification. */
+export interface WeightSample {
+  deviceId: string;
+  timestamp: string;
+  liquidMl: number;
+  /** When true, classification should treat the delta as unstable / noisy. */
+  unstable?: boolean;
 }
 
-export interface HydrationConcernScoreBreakdown {
-  score: number;
-  level: ConcernLevel;
-  components: ScoreComponent[];
-  reasons: string[];
+export interface ClassifiedEvent {
+  id: string;
+  deviceId: string;
+  patientId: string | null;
+  timestamp: string;
+  previousMl: number;
+  currentMl: number;
+  deltaMl: number;
+  classification: EventClassification;
+  classificationReason: string;
+  staffCorrection?: StaffCorrection;
+  resolved: boolean;
 }
 
 export interface NursePatientAction {
   patientId: string;
   acknowledged: boolean;
-  suppressedUntil?: string;
-  lastEncouragedAt?: string;
-  lastManualRefillAt?: string;
   completedTaskIds: string[];
+  eventCorrections: Record<string, StaffCorrection>;
 }
 
 export interface NurseActionState {
   patients: Record<string, NursePatientAction>;
+  /** Mutable assignment map: deviceId -> patientId | null */
+  deviceAssignments: Record<string, string | null>;
 }
 
-export interface IntakePoint {
+export interface IntakeTimelinePoint {
   timestamp: string;
   liquidMl: number;
   cumulativeIntakeMl: number;
-  eventType: SensorEventType;
+  eventType: EventClassification | 'corrected';
 }
 
 export interface DerivedPatientStatus {
   patient: PatientProfile;
+  device: HydraSenseDevice | null;
+  deviceStatus: DeviceStatus;
+  monitoringStatus: MonitoringStatus;
+  recommendedAction: RecommendedAction;
   currentCupMl: number;
   currentCupPercent: number;
   consumedTodayMl: number;
-  expectedIntakeByNowMl: number;
-  intakeProgressPercent: number;
-  timeSinceLastDrinkMinutes: number | null;
+  dailyTargetOrLimitMl: number;
+  progressPercent: number;
+  timeSinceLastIntakeMinutes: number | null;
+  lastIntakeTime: string | null;
   lastRefillTime: string | null;
-  refillPriority: RefillPriorityScoreBreakdown;
-  hydrationConcern: HydrationConcernScoreBreakdown;
-  recommendedAction: RecommendedAction;
-  alertStatus: AlertStatus;
-  nurseAcknowledged: boolean;
-  fluidCaution: boolean;
-  monitoringOnly: boolean;
-  riskFactors: string[];
-  explanation: string[];
-  timeline: IntakePoint[];
+  events: ClassifiedEvent[];
+  intakeEvents: ClassifiedEvent[];
+  refillEvents: ClassifiedEvent[];
+  uncertainEvents: ClassifiedEvent[];
+  openUncertainCount: number;
+  timeline: IntakeTimelinePoint[];
+  requiresAttention: boolean;
 }
-
-export type TaskGroup = 'Refill now' | 'Encourage oral fluids' | 'Review patient';
 
 export interface TaskQueueItem {
   id: string;
@@ -130,11 +136,9 @@ export interface TaskQueueItem {
   roomNumber: string;
   patientName: string;
   group: TaskGroup;
-  priorityScore: number;
-  alertStatus: AlertStatus;
-  label: string;
-  rationale: string;
-  recommendedAction: RecommendedAction;
+  reason: string;
+  relevantValue: string;
+  timeRaised: string;
+  suggestedAction: RecommendedAction;
   acknowledged: boolean;
-  suppressed: boolean;
 }

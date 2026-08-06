@@ -1,16 +1,25 @@
 import { useEffect, useMemo, useReducer } from 'react';
 import { defaultNurseActions } from '../data/mock-actions';
-import type { NurseActionState, NursePatientAction } from '../domain/types';
-import { MOCK_NOW, toDate } from '../utils/time';
+import type {
+  NurseActionState,
+  NursePatientAction,
+  StaffCorrection,
+} from '../domain/types';
 
-const STORAGE_KEY = 'hydration-dashboard-nurse-actions';
+const STORAGE_KEY = 'hydrasense-dashboard-state-v2';
 
 type Action =
   | { type: 'acknowledge'; patientId: string }
-  | { type: 'suppress'; patientId: string; until: string }
-  | { type: 'encourage'; patientId: string; at: string }
-  | { type: 'refill'; patientId: string; at: string }
-  | { type: 'complete-task'; patientId: string; taskId: string };
+  | { type: 'complete-task'; patientId: string; taskId: string }
+  | {
+      type: 'correct-event';
+      patientId: string;
+      eventId: string;
+      correction: StaffCorrection;
+    }
+  | { type: 'assign-device'; deviceId: string; patientId: string }
+  | { type: 'unassign-device'; deviceId: string }
+  | { type: 'reset-ack'; patientId: string };
 
 function getPatientAction(
   state: NurseActionState,
@@ -21,16 +30,17 @@ function getPatientAction(
       patientId,
       acknowledged: false,
       completedTaskIds: [],
+      eventCorrections: {},
     }
   );
 }
 
 function reducer(state: NurseActionState, action: Action): NurseActionState {
-  const current = getPatientAction(state, action.patientId);
-
   switch (action.type) {
-    case 'acknowledge':
+    case 'acknowledge': {
+      const current = getPatientAction(state, action.patientId);
       return {
+        ...state,
         patients: {
           ...state.patients,
           [action.patientId]: {
@@ -39,52 +49,75 @@ function reducer(state: NurseActionState, action: Action): NurseActionState {
           },
         },
       };
-    case 'suppress':
+    }
+    case 'reset-ack': {
+      const current = getPatientAction(state, action.patientId);
       return {
+        ...state,
+        patients: {
+          ...state.patients,
+          [action.patientId]: {
+            ...current,
+            acknowledged: false,
+          },
+        },
+      };
+    }
+    case 'complete-task': {
+      const current = getPatientAction(state, action.patientId);
+      return {
+        ...state,
         patients: {
           ...state.patients,
           [action.patientId]: {
             ...current,
             acknowledged: true,
-            suppressedUntil: action.until,
-          },
-        },
-      };
-    case 'encourage':
-      return {
-        patients: {
-          ...state.patients,
-          [action.patientId]: {
-            ...current,
-            acknowledged: false,
-            lastEncouragedAt: action.at,
-          },
-        },
-      };
-    case 'refill':
-      return {
-        patients: {
-          ...state.patients,
-          [action.patientId]: {
-            ...current,
-            acknowledged: false,
-            suppressedUntil: undefined,
-            lastManualRefillAt: action.at,
-          },
-        },
-      };
-    case 'complete-task':
-      return {
-        patients: {
-          ...state.patients,
-          [action.patientId]: {
-            ...current,
             completedTaskIds: current.completedTaskIds.includes(action.taskId)
               ? current.completedTaskIds
               : [...current.completedTaskIds, action.taskId],
           },
         },
       };
+    }
+    case 'correct-event': {
+      const current = getPatientAction(state, action.patientId);
+      return {
+        ...state,
+        patients: {
+          ...state.patients,
+          [action.patientId]: {
+            ...current,
+            eventCorrections: {
+              ...current.eventCorrections,
+              [action.eventId]: action.correction,
+            },
+          },
+        },
+      };
+    }
+    case 'assign-device': {
+      const nextAssignments = { ...state.deviceAssignments };
+      // Unassign any device currently on this patient
+      for (const [deviceId, patientId] of Object.entries(nextAssignments)) {
+        if (patientId === action.patientId) {
+          nextAssignments[deviceId] = null;
+        }
+      }
+      nextAssignments[action.deviceId] = action.patientId;
+      return {
+        ...state,
+        deviceAssignments: nextAssignments,
+      };
+    }
+    case 'unassign-device': {
+      return {
+        ...state,
+        deviceAssignments: {
+          ...state.deviceAssignments,
+          [action.deviceId]: null,
+        },
+      };
+    }
     default:
       return state;
   }
@@ -96,13 +129,15 @@ function loadInitialState(): NurseActionState {
   }
 
   const stored = window.localStorage.getItem(STORAGE_KEY);
-
   if (!stored) {
     return defaultNurseActions;
   }
 
   try {
     const parsed = JSON.parse(stored) as NurseActionState;
+    if (!parsed.deviceAssignments || !parsed.patients) {
+      return defaultNurseActions;
+    }
     return parsed;
   } catch {
     return defaultNurseActions;
@@ -121,20 +156,17 @@ export function usePersistentNurseActions() {
       nurseState: state,
       acknowledgePatient: (patientId: string) =>
         dispatch({ type: 'acknowledge', patientId }),
-      suppressPatient: (patientId: string, hours = 2) => {
-        const untilDate = new Date(toDate(MOCK_NOW).getTime() + hours * 3600000);
-        dispatch({
-          type: 'suppress',
-          patientId,
-          until: untilDate.toISOString(),
-        });
-      },
-      markEncouraged: (patientId: string) =>
-        dispatch({ type: 'encourage', patientId, at: MOCK_NOW }),
-      markRefilled: (patientId: string) =>
-        dispatch({ type: 'refill', patientId, at: MOCK_NOW }),
       completeTask: (patientId: string, taskId: string) =>
         dispatch({ type: 'complete-task', patientId, taskId }),
+      correctEvent: (
+        patientId: string,
+        eventId: string,
+        correction: StaffCorrection,
+      ) => dispatch({ type: 'correct-event', patientId, eventId, correction }),
+      assignDevice: (deviceId: string, patientId: string) =>
+        dispatch({ type: 'assign-device', deviceId, patientId }),
+      unassignDevice: (deviceId: string) =>
+        dispatch({ type: 'unassign-device', deviceId }),
     }),
     [state],
   );

@@ -1,7 +1,20 @@
 import type { DerivedPatientStatus } from '../../domain/types';
-import { formatMl, formatPercent, formatRiskList } from '../../utils/formatters';
-import { formatDateTime } from '../../utils/time';
+import {
+  formatBattery,
+  formatBleSignal,
+  formatMl,
+  formatPercent,
+  monitoringTypeLabel,
+  targetLabel,
+} from '../../utils/formatters';
 import { StatusBadge } from '../badges/StatusBadge';
+import {
+  actionTone,
+  deviceLabel,
+  deviceTone,
+  monitoringLabel,
+  monitoringTone,
+} from '../badges/statusMaps';
 import styles from './PatientSummaryCard.module.css';
 
 type Props = {
@@ -16,52 +29,48 @@ export function PatientSummaryCard({ patient }: Props) {
           <p className={styles.eyebrow}>Patient summary</p>
           <h2>{patient.patient.name}</h2>
           <p className={styles.meta}>
-            Room {patient.patient.roomNumber} • {patient.patient.age} y/o • Goal{' '}
-            {formatMl(patient.patient.fluidGoalMlPerDay)}
+            Room {patient.patient.roomNumber} · {patient.patient.age} y/o ·{' '}
+            {monitoringTypeLabel(patient.patient.monitoringType)}
           </p>
         </div>
         <div className={styles.badges}>
           <StatusBadge
-            label={`Refill ${patient.refillPriority.level}`}
-            tone={patient.refillPriority.level}
+            label={monitoringLabel(patient.monitoringStatus)}
+            tone={monitoringTone(patient.monitoringStatus)}
           />
           <StatusBadge
-            label={`Concern ${patient.hydrationConcern.level}`}
-            tone={patient.hydrationConcern.level}
+            label={deviceLabel(patient.deviceStatus)}
+            tone={deviceTone(patient.deviceStatus)}
           />
-          <StatusBadge label={patient.alertStatus} tone={patient.alertStatus} />
-          {patient.fluidCaution ? (
-            <StatusBadge label="Fluid restriction" tone="caution" />
-          ) : null}
+          <StatusBadge
+            label={patient.recommendedAction}
+            tone={actionTone(patient.recommendedAction)}
+          />
         </div>
       </div>
 
       <div className={styles.grid}>
         <div>
-          <span>Current cup</span>
+          <span>Device ID</span>
+          <strong>{patient.device?.deviceId ?? 'Not assigned'}</strong>
+          <p>BLE {patient.device?.bleStatus ?? '—'} · {formatBleSignal(patient.device?.bleSignalDbm ?? null)}</p>
+        </div>
+        <div>
+          <span>Battery</span>
+          <strong>{formatBattery(patient.device?.batteryPercent ?? null)}</strong>
+          <p>{deviceLabel(patient.deviceStatus)}</p>
+        </div>
+        <div>
+          <span>{targetLabel(patient.patient.monitoringType)}</span>
+          <strong>{formatMl(patient.dailyTargetOrLimitMl)}</strong>
+          <p>
+            {formatMl(patient.consumedTodayMl)} consumed · {formatPercent(patient.progressPercent)}
+          </p>
+        </div>
+        <div>
+          <span>Cup remaining</span>
           <strong>{formatMl(patient.currentCupMl)}</strong>
-          <p>{formatPercent(patient.currentCupPercent)} remaining</p>
-        </div>
-        <div>
-          <span>Consumed today</span>
-          <strong>{formatMl(patient.consumedTodayMl)}</strong>
-          <p>{formatPercent(patient.intakeProgressPercent)} of expected-by-now target</p>
-        </div>
-        <div>
-          <span>Last refill</span>
-          <strong>{patient.lastRefillTime ? formatDateTime(patient.lastRefillTime) : 'No refill logged'}</strong>
-          <p>{patient.recommendedAction}</p>
-        </div>
-      </div>
-
-      <div className={styles.riskRow}>
-        <div>
-          <span>Medication risk flags</span>
-          <p>{formatRiskList(patient.patient.medicationsRiskFlags)}</p>
-        </div>
-        <div>
-          <span>Delirium vulnerability flags</span>
-          <p>{formatRiskList(patient.patient.deliriumVulnerabilityFlags)}</p>
+          <p>{formatPercent(patient.currentCupPercent)} of cup capacity</p>
         </div>
       </div>
     </section>

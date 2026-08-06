@@ -1,26 +1,31 @@
 .card {
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  padding: 16px;
+  background: #fff;
+  border: 1px solid #e0e6eb;
+  border-radius: 8px;
+  padding: 12px 14px;
   display: grid;
-  gap: 8px;
-  box-shadow: var(--shadow-soft);
+  gap: 4px;
+  min-width: 0;
 }
 
 .card span {
-  font-size: 0.84rem;
-  color: var(--color-text-secondary);
+  color: #65737e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .card strong {
-  font-size: 1.45rem;
-  color: var(--color-text);
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  color: #1a2b36;
+  font-variant-numeric: tabular-nums;
 }
 
 .card p {
   margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 0.88rem;
-  line-height: 1.4;
+  color: #6a7884;
+  font-size: 0.78rem;
+  line-height: 1.35;
 }

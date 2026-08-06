@@ -1,18 +1,30 @@
 import { Link } from 'react-router-dom';
 import type { DerivedPatientStatus } from '../../domain/types';
-import { formatMinutes, formatMl, formatPercent } from '../../utils/formatters';
+import {
+  formatMinutes,
+  formatMl,
+  formatPercent,
+  targetLabel,
+} from '../../utils/formatters';
 import { StatusBadge } from '../badges/StatusBadge';
+import {
+  deviceLabel,
+  deviceTone,
+  monitoringLabel,
+  monitoringTone,
+} from '../badges/statusMaps';
 import styles from './PatientOverviewTable.module.css';
 
 type SortKey =
   | 'room'
   | 'name'
-  | 'cup'
   | 'consumed'
+  | 'target'
   | 'progress'
-  | 'lastDrink'
-  | 'refill'
-  | 'concern';
+  | 'lastIntake'
+  | 'cup'
+  | 'monitoring'
+  | 'device';
 
 type Props = {
   patients: DerivedPatientStatus[];
@@ -24,12 +36,13 @@ type Props = {
 const headings: { key: SortKey; label: string }[] = [
   { key: 'room', label: 'Room' },
   { key: 'name', label: 'Patient' },
-  { key: 'cup', label: 'Cup remaining' },
   { key: 'consumed', label: 'Consumed today' },
-  { key: 'progress', label: 'Progress to goal' },
-  { key: 'lastDrink', label: 'Time since last drink' },
-  { key: 'refill', label: 'Refill priority' },
-  { key: 'concern', label: 'Hydration concern' },
+  { key: 'target', label: 'Target / limit' },
+  { key: 'progress', label: 'Progress' },
+  { key: 'lastIntake', label: 'Since last intake' },
+  { key: 'cup', label: 'Cup remaining' },
+  { key: 'monitoring', label: 'Monitoring status' },
+  { key: 'device', label: 'Device status' },
 ];
 
 export function PatientOverviewTable({
@@ -45,7 +58,7 @@ export function PatientOverviewTable({
           <p className={styles.eyebrow}>Ward dashboard</p>
           <h2>Monitored patients</h2>
         </div>
-        <p>Sorted by {sortLabel}. Click a column heading to change the ranking.</p>
+        <p>Sorted by {sortLabel}. Click a column to re-rank.</p>
       </div>
 
       <div className={styles.tableScroll}>
@@ -68,36 +81,39 @@ export function PatientOverviewTable({
               <tr key={patient.patient.patientId}>
                 <td>{patient.patient.roomNumber}</td>
                 <td>
-                  <Link to={`/patients/${patient.patient.patientId}`} className={styles.patientLink}>
+                  <Link
+                    to={`/patients/${patient.patient.patientId}`}
+                    className={styles.patientLink}
+                  >
                     {patient.patient.name}
                   </Link>
                 </td>
-                <td>{formatMl(patient.currentCupMl)}</td>
                 <td>{formatMl(patient.consumedTodayMl)}</td>
-                <td>{formatPercent(patient.intakeProgressPercent)}</td>
-                <td>{formatMinutes(patient.timeSinceLastDrinkMinutes)}</td>
                 <td>
-                  <StatusBadge
-                    label={`${patient.refillPriority.level} • ${patient.refillPriority.score}`}
-                    tone={patient.refillPriority.level}
-                  />
-                </td>
-                <td>
-                  <StatusBadge
-                    label={`${patient.hydrationConcern.level} • ${patient.hydrationConcern.score}`}
-                    tone={patient.hydrationConcern.level}
-                  />
-                </td>
-                <td>
-                  <div className={styles.actionCell}>
-                    <span>{patient.recommendedAction}</span>
-                    {patient.fluidCaution ? (
-                      <StatusBadge label="Restriction" tone="caution" />
-                    ) : null}
-                    {patient.monitoringOnly ? (
-                      <StatusBadge label="NPO" tone="monitoring-only" />
-                    ) : null}
+                  <div className={styles.stack}>
+                    <span>{formatMl(patient.dailyTargetOrLimitMl)}</span>
+                    <span className={styles.muted}>
+                      {targetLabel(patient.patient.monitoringType)}
+                    </span>
                   </div>
+                </td>
+                <td>{formatPercent(patient.progressPercent)}</td>
+                <td>{formatMinutes(patient.timeSinceLastIntakeMinutes)}</td>
+                <td>{formatMl(patient.currentCupMl)}</td>
+                <td>
+                  <StatusBadge
+                    label={monitoringLabel(patient.monitoringStatus)}
+                    tone={monitoringTone(patient.monitoringStatus)}
+                  />
+                </td>
+                <td>
+                  <StatusBadge
+                    label={deviceLabel(patient.deviceStatus)}
+                    tone={deviceTone(patient.deviceStatus)}
+                  />
+                </td>
+                <td>
+                  <span className={styles.actionText}>{patient.recommendedAction}</span>
                 </td>
               </tr>
             ))}

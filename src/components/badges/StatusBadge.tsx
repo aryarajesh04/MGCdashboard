@@ -1,24 +1,18 @@
 import styles from './StatusBadge.module.css';
 
-type Tone =
-  | 'low'
-  | 'moderate'
-  | 'high'
-  | 'urgent'
+export type BadgeTone =
+  | 'ok'
   | 'watch'
-  | 'needs-review'
-  | 'routine'
   | 'attention'
-  | 'acknowledged'
-  | 'suppressed'
-  | 'monitoring-only'
-  | 'caution';
+  | 'critical'
+  | 'neutral'
+  | 'info';
 
 type Props = {
   label: string;
-  tone: Tone;
+  tone?: BadgeTone;
 };
 
-export function StatusBadge({ label, tone }: Props) {
+export function StatusBadge({ label, tone = 'neutral' }: Props) {
   return <span className={`${styles.badge} ${styles[tone]}`}>{label}</span>;
 }

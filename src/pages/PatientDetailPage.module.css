@@ -1,99 +1,61 @@
 .page {
   display: grid;
-  gap: 20px;
-}
-
-.topRow {
-  display: flex;
-  justify-content: flex-start;
+  gap: 12px;
 }
 
 .backLink {
+  color: #2f5f73;
+  font-weight: 600;
+  font-size: 0.86rem;
   text-decoration: none;
-  color: var(--color-accent-strong);
-  font-weight: 700;
+  width: fit-content;
+}
+
+.backLink:hover {
+  text-decoration: underline;
 }
 
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 
 .primaryGrid {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
 }
 
-.sidebarStack {
+.chartStack {
   display: grid;
-  gap: 20px;
-}
-
-.riskCard {
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: var(--shadow-soft);
-  display: grid;
-  gap: 16px;
-}
-
-.eyebrow {
-  margin: 0 0 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
-}
-
-.riskCard h3 {
-  margin: 0;
-}
-
-.riskCard ul {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 8px;
-  color: var(--color-text);
-}
-
-.riskNote {
-  margin: 0;
-  color: var(--color-text-secondary);
-  line-height: 1.45;
-}
-
-.chartGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .emptyState {
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  padding: 28px;
+  background: #fff;
+  border: 1px solid #e0e6eb;
+  border-radius: 10px;
+  padding: 24px;
 }
 
-@media (max-width: 1080px) {
-  .metrics,
-  .chartGrid {
+.emptyState h2 {
+  margin-bottom: 6px;
+}
+
+.emptyState p {
+  color: #6a7884;
+}
+
+@media (max-width: 1100px) {
+  .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .primaryGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 720px) {
-  .metrics,
-  .chartGrid {
+  .primaryGrid,
+  .chartStack {
     grid-template-columns: 1fr;
   }
 }

@@ -1,62 +1,61 @@
 .card {
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: var(--shadow-soft);
+  background: #fff;
+  border: 1px solid #e0e6eb;
+  border-radius: 10px;
+  padding: 12px 14px;
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  align-items: flex-end;
+  gap: 12px;
+  align-items: end;
 }
 
 .eyebrow {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
+  letter-spacing: 0.06em;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #6a7884;
 }
 
 .header h3 {
   margin: 0;
+  font-size: 1.05rem;
 }
 
 .header strong {
-  font-size: 1.8rem;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  color: #1a2b36;
 }
 
 .gauge {
-  height: 240px;
-  width: 120px;
+  height: 180px;
+  width: 88px;
   margin: 0 auto;
-  border-radius: 28px 28px 18px 18px;
-  border: 2px solid rgba(92, 137, 163, 0.35);
-  background: linear-gradient(180deg, rgba(216, 229, 238, 0.55), rgba(255, 255, 255, 0.92));
+  border-radius: 18px 18px 12px 12px;
+  border: 1.5px solid #b7c9d3;
+  background: #eef3f6;
   overflow: hidden;
   display: flex;
   align-items: flex-end;
-  position: relative;
 }
 
 .fill {
   width: 100%;
-  background: linear-gradient(180deg, rgba(104, 164, 196, 0.92), rgba(49, 120, 157, 0.88));
-  transition: height 220ms ease;
-}
-
-.caution .fill {
-  background: linear-gradient(180deg, rgba(214, 173, 88, 0.92), rgba(172, 125, 34, 0.88));
+  background: #4f7f94;
+  transition: height 200ms ease;
 }
 
 .caption {
   margin: 0;
-  color: var(--color-text-secondary);
-  line-height: 1.45;
+  color: #6a7884;
+  line-height: 1.4;
   text-align: center;
+  font-size: 0.78rem;
 }

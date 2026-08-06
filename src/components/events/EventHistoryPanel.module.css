@@ -1,0 +1,153 @@
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e0e6eb;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.header span {
+  color: #6a7884;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #eef2f5;
+}
+
+.row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.row strong,
+.uncertainItem strong {
+  font-size: 0.84rem;
+}
+
+.row p,
+.uncertainItem p,
+.empty {
+  margin: 2px 0 0;
+  color: #6a7884;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.meta {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84rem;
+}
+
+.muted {
+  color: #7a8792;
+  font-size: 0.72rem;
+}
+
+.uncertainList {
+  gap: 10px !important;
+}
+
+.uncertainItem {
+  border: 1px solid #e8dcd3;
+  background: #fcf8f5;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.uncertainTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: start;
+}
+
+.corrections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.corrections button {
+  border: 1px solid #d0d8de;
+  background: #fff;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #2b3a45;
+  cursor: pointer;
+}
+
+.corrections button:hover {
+  border-color: #9db4c2;
+  background: #f3f7f9;
+}
+
+.corrected {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e8edf1;
+}
+
+.correctedLabel {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #5d6b76;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.corrected ul {
+  gap: 4px !important;
+}
+
+.corrected li {
+  color: #5d6b76;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

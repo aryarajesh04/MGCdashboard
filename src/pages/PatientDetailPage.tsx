@@ -1,11 +1,10 @@
 import { Link, useParams } from 'react-router-dom';
-import { NurseActionBar } from '../components/actions/NurseActionBar';
-import { ExplanationPanel } from '../components/cards/ExplanationPanel';
 import { MetricCard } from '../components/cards/MetricCard';
 import { PatientSummaryCard } from '../components/cards/PatientSummaryCard';
 import { CupLevelGauge } from '../components/charts/CupLevelGauge';
 import { IntakeTimelineChart } from '../components/charts/IntakeTimelineChart';
 import { RefillHistoryChart } from '../components/charts/RefillHistoryChart';
+import { EventHistoryPanel } from '../components/events/EventHistoryPanel';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { formatMinutes, formatMl, formatPercent } from '../utils/formatters';
 import { formatDateTime } from '../utils/time';
@@ -20,7 +19,7 @@ export function PatientDetailPage() {
     return (
       <section className={styles.emptyState}>
         <h2>Patient not found</h2>
-        <p>This patient record is not present in the mock ward dataset.</p>
+        <p>This patient is not in the current ward dataset.</p>
         <Link to="/">Return to ward overview</Link>
       </section>
     );
@@ -28,34 +27,38 @@ export function PatientDetailPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.topRow}>
-        <Link to="/" className={styles.backLink}>
-          ← Back to ward overview
-        </Link>
-      </div>
+      <Link to="/" className={styles.backLink}>
+        ← Ward overview
+      </Link>
 
       <PatientSummaryCard patient={patient} />
 
       <section className={styles.metrics}>
         <MetricCard
-          label="Time since last drink"
-          value={formatMinutes(patient.timeSinceLastDrinkMinutes)}
-          supportingText="Longer intervals add to hydration concern but do not by themselves diagnose dehydration."
+          label="Time since last recorded intake"
+          value={formatMinutes(patient.timeSinceLastIntakeMinutes)}
+          supportingText="Based on estimated intake events only."
         />
         <MetricCard
-          label="Expected intake by now"
-          value={formatMl(patient.expectedIntakeByNowMl)}
-          supportingText="Expected progress uses a fixed mock clinical day to keep the demo consistent."
+          label="Progress to target / limit"
+          value={formatPercent(patient.progressPercent)}
+          supportingText={
+            patient.patient.monitoringType === 'fluid-restriction'
+              ? 'Percent of clinician-set fluid limit consumed today.'
+              : 'Progress versus expected intake by current time of day.'
+          }
         />
         <MetricCard
-          label="Last refill"
-          value={patient.lastRefillTime ? formatDateTime(patient.lastRefillTime) : 'Not logged'}
-          supportingText="Manual refill actions entered in the UI also update the bedside cup state."
+          label="Last refill / replacement"
+          value={
+            patient.lastRefillTime ? formatDateTime(patient.lastRefillTime) : 'None logged'
+          }
+          supportingText="Detected from stable weight increases."
         />
         <MetricCard
-          label="Cup remaining"
-          value={formatPercent(patient.currentCupPercent)}
-          supportingText={patient.recommendedAction}
+          label="Open uncertain events"
+          value={String(patient.openUncertainCount)}
+          supportingText="Staff can confirm, reclassify, or ignore below."
         />
       </section>
 
@@ -63,38 +66,19 @@ export function PatientDetailPage() {
         <CupLevelGauge
           percent={patient.currentCupPercent}
           label={formatMl(patient.currentCupMl)}
-          caution={patient.fluidCaution}
         />
-        <div className={styles.sidebarStack}>
-          <NurseActionBar patientId={patient.patient.patientId} />
-          <section className={styles.riskCard}>
-            <div>
-              <p className={styles.eyebrow}>Risk factors</p>
-              <h3>Factors contributing to hydration review</h3>
-            </div>
-            <ul>
-              {patient.riskFactors.length === 0 ? (
-                <li>No additional profile-based risk factors documented in this mock record.</li>
-              ) : (
-                patient.riskFactors.map((factor) => <li key={factor}>{factor}</li>)
-              )}
-            </ul>
-            <p className={styles.riskNote}>
-              Intake pattern, time since last drink, assistance needs, and documented
-              profile flags are combined in the rules-based score.
-            </p>
-          </section>
+        <div className={styles.chartStack}>
+          <IntakeTimelineChart timeline={patient.timeline} />
+          <RefillHistoryChart refillEvents={patient.refillEvents} />
         </div>
       </section>
 
-      <section className={styles.chartGrid}>
-        <IntakeTimelineChart timeline={patient.timeline} />
-        <RefillHistoryChart timeline={patient.timeline} />
-      </section>
-
-      <ExplanationPanel
-        refillPriority={patient.refillPriority}
-        hydrationConcern={patient.hydrationConcern}
+      <EventHistoryPanel
+        patientId={patient.patient.patientId}
+        intakeEvents={patient.intakeEvents}
+        refillEvents={patient.refillEvents}
+        uncertainEvents={patient.uncertainEvents}
+        allEvents={patient.events}
       />
     </div>
   );

@@ -3,31 +3,38 @@ import { useAppContext } from '../app/app-context';
 import { StatusBadge } from '../components/badges/StatusBadge';
 import { MetricCard } from '../components/cards/MetricCard';
 import { useDashboardData } from '../hooks/useDashboardData';
+import type { TaskGroup } from '../domain/types';
+import { formatDateTime } from '../utils/time';
 import styles from './TaskQueuePage.module.css';
 
-const groupOrder = ['Refill now', 'Review patient', 'Encourage oral fluids'] as const;
+const groupOrder: TaskGroup[] = [
+  'Low intake',
+  'Approaching fluid limit',
+  'Low battery',
+  'Review uncertain event',
+  'Device issue',
+];
+
+function groupTone(group: TaskGroup) {
+  switch (group) {
+    case 'Device issue':
+    case 'Low battery':
+      return 'critical' as const;
+    case 'Review uncertain event':
+    case 'Approaching fluid limit':
+      return 'attention' as const;
+    default:
+      return 'watch' as const;
+  }
+}
 
 export function TaskQueuePage() {
   const { tasks } = useDashboardData();
-  const {
-    completeTask,
-    acknowledgePatient,
-    markEncouraged,
-    markRefilled,
-    nurseState,
-  } =
-    useAppContext();
-
-  const visibleTasks = tasks.filter((task) => {
-    const patientAction = nurseState.patients[task.patientId];
-    return !patientAction?.completedTaskIds.includes(task.id);
-  });
-
-  const completedCount = tasks.length - visibleTasks.length;
+  const { completeTask, acknowledgePatient } = useAppContext();
 
   const grouped = groupOrder.map((group) => ({
     group,
-    items: visibleTasks.filter((task) => task.group === group),
+    items: tasks.filter((task) => task.group === group),
   }));
 
   return (
@@ -35,23 +42,23 @@ export function TaskQueuePage() {
       <section className={styles.metrics}>
         <MetricCard
           label="Open tasks"
-          value={String(visibleTasks.length)}
-          supportingText="Tasks are generated from separate refill and hydration concern rules."
+          value={String(tasks.length)}
+          supportingText="Generated from intake, fluid-limit, event, and device rules."
         />
         <MetricCard
-          label="Refill tasks"
-          value={String(visibleTasks.filter((task) => task.group === 'Refill now').length)}
-          supportingText="Cup low or refill timing suggests immediate bedside support."
+          label="Low intake"
+          value={String(tasks.filter((t) => t.group === 'Low intake').length)}
         />
         <MetricCard
-          label="Review tasks"
-          value={String(visibleTasks.filter((task) => task.group === 'Review patient').length)}
-          supportingText="Use these prompts to review hydration support needs and care plan context."
+          label="Uncertain events"
+          value={String(tasks.filter((t) => t.group === 'Review uncertain event').length)}
         />
         <MetricCard
-          label="Completed this session"
-          value={String(completedCount)}
-          supportingText="Suppressed items are removed from the queue until the suppression window ends."
+          label="Device / battery"
+          value={String(
+            tasks.filter((t) => t.group === 'Device issue' || t.group === 'Low battery')
+              .length,
+          )}
         />
       </section>
 
@@ -61,7 +68,7 @@ export function TaskQueuePage() {
             <p className={styles.eyebrow}>Task queue</p>
             <h2>Nurse attention queue</h2>
           </div>
-          <p>Highest-priority actions are listed first within each workflow group.</p>
+          <p>Acknowledge or resolve after bedside follow-up.</p>
         </div>
 
         {grouped.map(({ group, items }) => (
@@ -72,43 +79,46 @@ export function TaskQueuePage() {
             </div>
 
             {items.length === 0 ? (
-              <div className={styles.emptyGroup}>No current tasks in this group.</div>
+              <div className={styles.emptyGroup}>No open tasks in this group.</div>
             ) : (
               items.map((task) => (
                 <article key={task.id} className={styles.taskCard}>
                   <div className={styles.taskTop}>
                     <div>
-                      <Link to={`/patients/${task.patientId}`} className={styles.patientLink}>
+                      <Link
+                        to={`/patients/${task.patientId}`}
+                        className={styles.patientLink}
+                      >
                         {task.patientName}
                       </Link>
                       <p className={styles.meta}>
-                        Room {task.roomNumber} • Priority {task.priorityScore}
+                        Room {task.roomNumber} · Raised {formatDateTime(task.timeRaised)}
                       </p>
                     </div>
-                    <div className={styles.badges}>
-                      <StatusBadge label={task.group} tone={task.group === 'Refill now' ? 'urgent' : task.group === 'Review patient' ? 'needs-review' : 'watch'} />
-                      <StatusBadge label={task.alertStatus} tone={task.alertStatus} />
-                    </div>
+                    <StatusBadge label={task.group} tone={groupTone(task.group)} />
                   </div>
 
-                  <p className={styles.label}>{task.label}</p>
-                  <p className={styles.rationale}>{task.rationale}</p>
-                  <p className={styles.recommended}>{task.recommendedAction}</p>
+                  <dl className={styles.details}>
+                    <div>
+                      <dt>Reason</dt>
+                      <dd>{task.reason}</dd>
+                    </div>
+                    <div>
+                      <dt>Relevant value</dt>
+                      <dd>{task.relevantValue}</dd>
+                    </div>
+                    <div>
+                      <dt>Suggested action</dt>
+                      <dd>{task.suggestedAction}</dd>
+                    </div>
+                  </dl>
 
                   <div className={styles.actions}>
                     <button
                       type="button"
-                      onClick={() => {
-                        completeTask(task.patientId, task.id);
-                        acknowledgePatient(task.patientId);
-                        if (task.group === 'Refill now') {
-                          markRefilled(task.patientId);
-                        } else if (task.group === 'Encourage oral fluids') {
-                          markEncouraged(task.patientId);
-                        }
-                      }}
+                      onClick={() => completeTask(task.patientId, task.id)}
                     >
-                      Complete action
+                      Resolve
                     </button>
                     <button
                       type="button"
